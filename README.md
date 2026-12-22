@@ -11,7 +11,7 @@ Tu donnes ta liste de contacts et ton message. Claude te dit à qui tu peux écr
 ### Dans l'app Claude ou sur claude.ai
 
 1. Télécharge le skill : **[feu-vert-diffusion.zip](https://github.com/ichaysit/feu-vert-diffusion/releases/latest/download/feu-vert-diffusion.zip)**
-2. Dans Claude, ouvre **Customize › Skills** (ou **Settings › Capabilities** selon ta version), puis ajoute le skill et choisis le fichier ZIP.
+2. Dans Claude, ouvre **Plugins** dans la barre de gauche (ou va sur claude.ai/plugins), clique sur **Add**, puis **Upload plugin**, et choisis le fichier ZIP. Sur une version plus ancienne : **Customize › Skills › + › Upload a skill**.
 3. L'exécution de code doit être activée dans les réglages.
 
 Ne décompresse pas le fichier : Claude veut le ZIP tel quel.
