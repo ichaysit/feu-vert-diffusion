@@ -1,11 +1,17 @@
 {
   "name": "feu-vert-diffusion",
-  "description": "Contrôle une promo WhatsApp, SMS ou e-mail avant l'envoi en Israël (loi anti-spam, article 30א). N'envoie aucun message.",
-  "version": "1.0.0",
+  "description": "בודק מבצע בוואטסאפ, ב-SMS או באימייל לפני השליחה, לפי חוק הספאם בישראל (סעיף 30א). לא שולח הודעות.",
+  "version": "1.1.0",
   "author": {
     "name": "ichaysit"
   },
   "repository": "https://github.com/ichaysit/feu-vert-diffusion",
   "license": "MIT",
-  "keywords": ["israel", "whatsapp", "sms", "anti-spam", "marketing"]
+  "keywords": [
+    "israel",
+    "whatsapp",
+    "sms",
+    "anti-spam",
+    "marketing"
+  ]
 }

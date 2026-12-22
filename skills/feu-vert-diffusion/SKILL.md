@@ -1,55 +1,63 @@
 ---
 name: feu-vert-diffusion
-description: Contrôle une campagne promotionnelle WhatsApp, SMS ou e-mail AVANT l'envoi pour une entreprise en Israël (loi anti-spam, article 30א). Trie les contacts en vert, orange et rouge, corrige le message et crée la liste à utiliser. À utiliser quand l'utilisateur veut envoyer une promo, une diffusion ou une newsletter à des clients en Israël, demande s'il a le droit d'écrire à une liste, veut nettoyer sa liste, ou parle de דיוור, תפוצה, חוק הספאם, הסרה, הסכמה לדיוור. Ne pas utiliser pour un simple rappel de rendez-vous, une facture, ou pour répondre à une plainte en justice.
+description: בודק קמפיין פרסומי בוואטסאפ, ב-SMS או באימייל לפני השליחה, לעסק בישראל (חוק הספאם, סעיף 30א לחוק התקשורת). ממיין את אנשי הקשר לירוק, כתום ואדום, משלים את ההודעה לפי החוק ויוצר את רשימת השליחה. להשתמש כשהמשתמש רוצה לשלוח מבצע, דיוור, תפוצה או ניוזלטר ללקוחות בישראל, שואל אם מותר לו לכתוב לרשימה, רוצה לנקות רשימת תפוצה, או מזכיר חוק הספאם, הסרה, הסכמה לדיוור, ״פרסומת״. לא להשתמש לתזכורת תור, לחשבונית או לתגובה לתביעה.
 ---
 
-# Feu vert diffusion
+# אור ירוק לדיוור
 
-Aide un petit commerce en Israël à ne pas envoyer de promo aux mauvaises personnes. Ne jamais envoyer de message. Parler simplement, dans la langue de l'utilisateur. Le message aux clients reste en hébreu, sauf demande contraire.
+עוזר לעסק קטן בישראל לא לשלוח פרסומת לאנשים הלא נכונים. **אף פעם לא לשלוח הודעות.** לדבר בפשטות, בשפה של המשתמש. ההודעה ללקוחות נשארת בעברית, אלא אם המשתמש מבקש אחרת.
 
-## Protéger les données des clients
-- Ne pas afficher ni lire toute la liste de contacts. Lire seulement la ligne des titres, puis laisser le script traiter le fichier.
-- Conseiller de retirer les colonnes inutiles (carte d'identité, santé, notes privées) avant tout partage.
-- Dans claude.ai, le fichier est téléversé chez Anthropic. Si l'utilisateur ne le veut pas, lui proposer de lancer le script seul sur son ordinateur : il marche sans Claude et sans internet.
+## שמירה על המידע של הלקוחות
+- לא להציג ולא לקרוא את כל רשימת אנשי הקשר. לקרוא רק את שורת הכותרות ולתת לסקריפט לעבד את הקובץ.
+- להמליץ להסיר עמודות מיותרות (תעודת זהות, בריאות, הערות פרטיות) לפני ששולחים את הקובץ.
+- ב-claude.ai הקובץ מועלה לשרתים של Anthropic. אם המשתמש לא רוצה בזה, להציע לו להריץ את הסקריפט לבד במחשב: הוא עובד בלי Claude ובלי אינטרנט.
 
-## Étapes
-1. **Vérifier que c'est une promo.** Un message qui pousse à acheter en est une. Un rappel de rendez-vous n'en est en principe pas une, mais il peut le devenir si on y ajoute une offre. En cas de doute, traiter comme une promo.
-2. **Réunir les informations**, en une seule question groupée : canal, produit promu, nom, adresse et contact de l'entreprise, fichier des contacts, message, liste des personnes qui ont demandé l'arrêt.
-3. **Préparer le CSV** avec les titres de `assets/modele_contacts.csv` (titres en français, hébreu ou anglais). Un fichier Excel doit être enregistré en « CSV UTF-8 ». Ne jamais inventer un accord, une date ou une preuve. Une case inconnue reste vide.
-4. **Comparer les produits.** L'exception « client existant » exige un produit du même type. Lire les valeurs distinctes de `produit_achete`, proposer celles qui sont vraiment du même type, et demander confirmation. Les séparer par `|` dans `--categorie`.
-5. **Lancer le script** (`--langue he` pour un rapport en hébreu) :
+## שלבים
+1. **לוודא שזו פרסומת.** הודעה שמעודדת לקנות היא פרסומת. תזכורת לתור בדרך כלל אינה פרסומת, אבל היא נהיית פרסומת אם מוסיפים לה מבצע. במקרה של ספק, להתייחס אליה כפרסומת.
+2. **לאסוף את המידע** בשאלה אחת מרוכזת: ערוץ השליחה, המוצר שבמבצע, שם העסק, הכתובת ודרך יצירת הקשר, קובץ אנשי הקשר, ההודעה, ורשימת מי שביקש הסרה.
+3. **להכין את קובץ ה-CSV** עם הכותרות של `assets/contacts_template.csv` (אפשר כותרות בעברית, באנגלית או בצרפתית). דוגמה ממולאת: `assets/contacts_example.csv`. קובץ Excel צריך להישמר כ-״CSV UTF-8״. אף פעם לא להמציא הסכמה, תאריך או הוכחה. תא שלא יודעים מה לכתוב בו נשאר ריק.
+4. **להשוות מוצרים.** חריג ״לקוח קיים״ דורש מוצר מאותו סוג. לקרוא את הערכים השונים בעמודה `מוצר שנרכש`, להציע את אלה שבאמת דומים למוצר שבמבצע, ולבקש אישור. מפרידים ביניהם ב-`|` בפרמטר `--category`.
+5. **להריץ את הסקריפט:**
 
 ```bash
-python3 scripts/verifier_envoi.py --contacts contacts.csv --desinscrits desinscrits.csv --message message.txt --canal whatsapp --categorie "קורס ספרות|סדנת צבע" --entreprise "סטודיו נועה" --adresse "הרצל 10, חיפה" --contact "050-0000000" --sortie resultat
+python3 scripts/check_campaign.py --contacts contacts.csv --optouts optouts.csv --message message.txt --channel whatsapp --category "קורס ספרות|סדנת צבע" --business "סטודיו נועה" --address "הרצל 10, חיפה" --contact "050-0000000" --out result
 ```
 
-Pour un e-mail, ajouter `--objet "..."`.
+באימייל מוסיפים `--subject "..."`. ב-SMS הכתובת לא חובה.
 
-6. **Expliquer le résultat** : la décision, le nombre de verts, d'oranges et de rouges, les 3 raisons principales, le message corrigé. Si le code est 1, expliquer l'erreur et la réparer. Si le code est 2, ne pas donner de liste d'envoi.
-7. **Donner la suite** : utiliser seulement `a_envoyer.csv` et `message_a_envoyer.txt`. Refaire le contrôle avant chaque campagne et noter chaque « הסר » aussitôt.
+6. **להסביר את התוצאה:** ההחלטה, מספר הירוקים, הכתומים והאדומים, שלוש הסיבות העיקריות, וההודעה המתוקנת. קוד 1: להסביר את השגיאה ולתקן אותה. קוד 2: לא לתת רשימת שליחה.
+7. **להסביר מה הלאה:** לשלוח רק לאנשים שב-`send_list.csv`, ורק את `message_to_send.txt`. לחזור על הבדיקה לפני כל קמפיין, ולרשום כל ״הסר״ באותו יום.
 
-## Règles à ne pas contourner
-- Un refus gagne toujours, même si une autre ligne dit « oui ».
-- Un orange ne devient vert que si l'utilisateur montre la date et la preuve qui manquaient.
-- Ne pas conseiller d'écrire à des particuliers pour leur demander l'accord : la loi ne prévoit cette demande unique que pour un commerce, un don ou une propagande. Proposer un formulaire, une case non cochée à l'achat, ou un accord signé en boutique.
-- WhatsApp n'est pas nommé dans la loi. Le skill applique la version stricte. Le dire si on demande.
-- 1 000 ₪ par message est un plafond, jamais une prévision.
-- Plainte ou lettre d'avocat : ne pas rédiger de défense, conseiller un avocat.
-
-Règles détaillées et sources : `references/regles-loi-30a.md`.
-
-## Exemple
-**Demande :** « Je veux envoyer 20 % sur mon atelier couleur à ma liste WhatsApp. »
-**Résultat :** « N'envoie pas à toute la liste. 2 contacts sur 11 sont verts. Les raisons principales : 2 personnes ont demandé l'arrêt, 1 numéro vient d'un groupe et 1 abonnement est terminé. Il manquait פרסומת, ton nom, ton adresse, ton contact et la phrase de désinscription. Je les ai ajoutés. »
-
-## Cas limites
-| Situation | Réaction |
+## קבצי התוצאה (בתיקייה `result`)
+| קובץ | מה יש בו |
 |---|---|
-| Numéro venu d'un groupe WhatsApp | Rouge ; orange si un accord est noté |
-| Abonnement terminé | Rouge, sauf nouvel accord prouvé après la fin |
-| Client d'un autre type de produit | Rouge sans accord explicite |
-| Doublons contradictoires | La ligne la plus prudente gagne |
-| `9.72E+11` | Orange : Excel a détruit le numéro, repartir du fichier d'origine |
-| Ligne illisible chez les désinscrits | Tout l'envoi est bloqué |
-| `[nom]` ou `{lien}` resté dans le message | Tout l'envoi est bloqué |
-| Aucun contact vert | Pas de liste ; proposer de collecter des accords |
+| `send_list.csv` | רק מי שמותר לשלוח לו (נוצר רק אם אפשר לשלוח) |
+| `blocked_contacts.csv` | כל השאר, עם הצבע והסיבה |
+| `message_to_send.txt` | ההודעה המלאה והמתוקנת |
+| `report.md` | ההחלטה וכל הפירוט |
+
+## כללים שאסור לעקוף
+- בקשת הסרה תמיד מנצחת, גם אם בשורה אחרת כתוב ״כן״.
+- כתום הופך לירוק רק אם המשתמש מראה את התאריך ואת ההוכחה שחסרו.
+- לא לייעץ לשלוח לאנשים פרטיים הודעה שמבקשת את הסכמתם: החוק מתיר פנייה כזו פעם אחת רק לעסק, או לצורך תרומה או תעמולה. להציע במקום זה טופס, תיבה לא מסומנת בזמן הקנייה, או אישור חתום בחנות.
+- וואטסאפ לא מוזכר בחוק במפורש. הסקיל מחיל את הכללים המחמירים. לומר את זה אם שואלים.
+- 1,000 ₪ להודעה הוא תקרה, אף פעם לא תחזית.
+- תביעה או מכתב מעורך דין: לא לכתוב כתב הגנה, להמליץ לפנות לעורך/ת דין.
+
+הכללים המפורטים והמקורות: `references/rules-30a.md`.
+
+## דוגמה
+**בקשה:** ״אני רוצה לשלוח 20% הנחה על סדנת הצבע לרשימת הוואטסאפ שלי.״
+**תשובה:** ״אל תשלחי לכל הרשימה. רק 2 מתוך 11 אנשי קשר ירוקים. הסיבות העיקריות: 2 אנשים ביקשו הסרה, מספר אחד נלקח מקבוצה ומנוי אחד הסתיים. בהודעה חסרו ׳פרסומת׳, שם העסק, הכתובת, הטלפון ומשפט ההסרה. הוספתי אותם.״
+
+## מקרי קצה
+| מצב | תגובה |
+|---|---|
+| מספר שנלקח מקבוצת וואטסאפ | אדום; כתום אם רשומה הסכמה |
+| מנוי שהסתיים | אדום, אלא אם יש הסכמה חדשה ומוכחת אחרי הסיום |
+| לקוח שקנה מוצר מסוג אחר | אדום בלי הסכמה מפורשת |
+| שורות כפולות וסותרות | השורה הזהירה יותר מנצחת |
+| `9.72E+11` | כתום: Excel הרס את המספר, צריך לחזור לקובץ המקורי |
+| שורה לא קריאה ברשימת ההסרות | כל השליחה חסומה |
+| נשאר `[שם]` או `{קישור}` בהודעה | כל השליחה חסומה |
+| אין אף איש קשר ירוק | אין רשימה; להציע לאסוף הסכמות |

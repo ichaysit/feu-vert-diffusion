@@ -1,85 +1,177 @@
-# Feu vert diffusion
+# אור ירוק לדיוור
 
-Un skill Claude qui vérifie une promo WhatsApp, SMS ou e-mail **avant** l'envoi, pour les commerces en Israël.
+סקיל ל-Claude שבודק מבצע בוואטסאפ, ב-SMS או באימייל **לפני** שהוא נשלח, לעסקים בישראל.
 
-Tu donnes ta liste de contacts et ton message. Claude te dit à qui tu peux écrire, complète le message selon la loi anti-spam (article 30א), et crée la liste à utiliser. **Il n'envoie aucun message.**
+נותנים לו את רשימת אנשי הקשר ואת ההודעה. Claude אומר למי מותר לכתוב, משלים את ההודעה לפי חוק הספאם (סעיף 30א לחוק התקשורת) ויוצר את רשימת השליחה. **הוא לא שולח אף הודעה.**
 
-> Aide à la prévention, pas un avis juridique. Aucun avocat n'a relu cet outil.
+> כלי עזר למניעה, לא ייעוץ משפטי. אף עורך דין לא בדק את הכלי.
 
-## Installer
+## למה זה חשוב
 
-### Dans l'app Claude ou sur claude.ai
+- לפי החוק, מי שמקבל פרסומת בלי הסכמה יכול לתבוע **עד 1,000 ₪ על כל הודעה**, בלי להוכיח נזק. זו תקרה: בתי המשפט פוסקים לרוב פחות.
+- בשנת 2026, הודעת וואטסאפ אחת שנשלחה למספר שנלקח מקבוצה עלתה לעסק 250 ₪ פיצוי ועוד 400 ₪ הוצאות ([מקור](https://hkn.co.il/archives/173113)).
+- לעומת זאת, עסק שהציג טופס הסכמה ניצח בתביעה על 34 הודעות SMS ([מקור](https://lawbuzz.co.il/lawnews/1252620/)).
 
-1. Télécharge le skill : **[feu-vert-diffusion.zip](https://github.com/ichaysit/feu-vert-diffusion/releases/latest/download/feu-vert-diffusion.zip)**
-2. Dans Claude, ouvre **Plugins** dans la barre de gauche (ou va sur claude.ai/plugins), clique sur **Add**, puis **Upload plugin**, et choisis le fichier ZIP. Sur une version plus ancienne : **Customize › Skills › + › Upload a skill**.
-3. L'exécution de code doit être activée dans les réglages.
+המסקנה: מה שמגן על העסק הוא **הוכחה להסכמה** ו**כיבוד בקשות הסרה**. זה בדיוק מה שהסקיל בודק.
 
-Ne décompresse pas le fichier : Claude veut le ZIP tel quel.
+## מה הסקיל עושה
 
-### Dans Claude Code
+1. **ממיין כל איש קשר** לאחד משלושה צבעים:
+   - **ירוק:** אפשר לשלוח. יש הסכמה מפורשת עם תאריך והוכחה, או שזה לקוח קיים שעומד בשלושת התנאים של החוק.
+   - **כתום:** לבדוק קודם. חסרים תאריך, הוכחה או מספר קריא.
+   - **אדום:** לא לשלוח. ביקש הסרה, המנוי שלו הסתיים, המספר נלקח מקבוצה, או שאין הסכמה בכלל.
+2. **בודק את ההודעה** ומשלים מה שחסר: המילה ״פרסומת״ בהתחלה, שם העסק, הכתובת, דרך ליצור קשר, ומשפט הסרה (״להסרה השיבו: הסר״).
+3. **חוסם את כל השליחה** כשמשהו מסוכן: טקסט זמני שנשאר בהודעה כמו `[שם]`, שורה לא קריאה ברשימת ההסרות, או אין אף איש קשר ירוק.
+4. **מסדר את הקובץ:** מאחד כפילויות (השורה הזהירה יותר מנצחת), מתקן מספרים ש-Excel קלקל כשאפשר, וקורא קבצים בעברית, גם בקידוד הישן של Excel.
 
-Colle ces deux lignes dans Claude Code :
+### שלושת התנאים של ״לקוח קיים״
+
+לקוח שקנה ממך יכול לקבל פרסומת בלי הסכמה מפורשת רק אם **שלושת** התנאים מתקיימים:
+1. הוא מסר את פרטיו בזמן הקנייה, ונאמר לו שהם ישמשו לפרסומת;
+2. ניתנה לו אפשרות לסרב;
+3. המבצע הוא על מוצר מאותו סוג שהוא קנה.
+
+## התקנה
+
+### באפליקציית Claude או ב-claude.ai
+
+1. מורידים את הסקיל: **[feu-vert-diffusion.zip](https://github.com/ichaysit/feu-vert-diffusion/releases/latest/download/feu-vert-diffusion.zip)**
+2. ב-Claude פותחים את **Plugins** בתפריט הצד (או נכנסים ל-claude.ai/plugins), לוחצים **Add**, אחר כך **Upload plugin**, ובוחרים את קובץ ה-ZIP. בגרסה ישנה יותר: **Customize › Skills › + › Upload a skill**.
+3. בהגדרות צריך שהרצת קוד (Code execution) תהיה פעילה.
+
+לא לפתוח את ה-ZIP: מעלים אותו כמו שהוא.
+
+### ב-Claude Code
+
+מדביקים את שתי השורות האלה ב-Claude Code:
 
 ```
 /plugin marketplace add ichaysit/feu-vert-diffusion
 /plugin install feu-vert-diffusion@feu-vert-diffusion
 ```
 
-Ou avec l'outil `skills` :
+או עם הכלי `skills`:
 
 ```bash
 npx skills add ichaysit/feu-vert-diffusion
 ```
 
-## Utiliser
+## איך משתמשים
 
-Écris à Claude : « Contrôle ma promo WhatsApp avant l'envoi », puis joins :
+כותבים ל-Claude: ״תבדוק את המבצע שלי בוואטסאפ לפני שאני שולח״, ומצרפים:
 
-- ta liste de contacts (modèle : [`assets/modele_contacts.csv`](skills/feu-vert-diffusion/assets/modele_contacts.csv)) ;
-- ta liste de désinscrits, si tu en as une ;
-- ton message ;
-- le nom, l'adresse et le contact de ton commerce.
+- את רשימת אנשי הקשר, בקובץ CSV (תבנית: [`contacts_template.csv`](skills/feu-vert-diffusion/assets/contacts_template.csv), דוגמה ממולאת: [`contacts_example.csv`](skills/feu-vert-diffusion/assets/contacts_example.csv));
+- את רשימת מי שביקש הסרה, אם יש ([תבנית](skills/feu-vert-diffusion/assets/optouts_template.csv));
+- את ההודעה;
+- את שם העסק, הכתובת ודרך יצירת הקשר.
 
-Tu reçois :
+לפני שמצרפים את הרשימה, מוחקים ממנה עמודות ש-Claude לא צריך (תעודת זהות, הערות פרטיות וכדומה).
 
-| Fichier | Contenu |
+### העמודות בקובץ אנשי הקשר
+
+כל העמודות חוץ מטלפון או אימייל הן רשות. תא שלא יודעים מה לכתוב בו נשאר **ריק**: לא ממציאים.
+
+| עמודה | מה כותבים |
 |---|---|
-| `a_envoyer.csv` | Les seules personnes à qui écrire |
-| `contacts_bloques.csv` | Les autres, avec la raison en français et en hébreu |
-| `message_a_envoyer.txt` | Le message complété (« פרסומת », coordonnées, désinscription) |
-| `rapport.md` | La décision et le détail |
+| שם | שם הלקוח |
+| טלפון | מספר נייד, למשל 050-1234567 |
+| אימייל | לשליחה באימייל |
+| הסכמה | ״כן״ אם הלקוח אישר לקבל פרסומת, ״לא״ אם סירב |
+| תאריך הסכמה | מתי אישר, למשל 12/03/2026 |
+| הוכחה | איפה האישור שמור: ״טופס באתר״, ״טופס חתום בחנות״ |
+| מקור | מאיפה המספר הגיע; ״קבוצה״ או ״רשימה קנויה״ יסמנו אותו כמסוכן |
+| הסרה | ״כן״ אם ביקש להפסיק לקבל הודעות |
+| תאריך הסרה | מתי ביקש |
+| תגובה אחרונה | ההודעה האחרונה שלו; ״הסר״ או ״תפסיקו״ ייחשבו בקשת הסרה |
+| מוצר שנרכש | מה קנה, לחריג ״לקוח קיים״ |
+| נמסר על דיוור | ״כן״ אם נאמר לו בזמן הקנייה שיקבל פרסומות |
+| ניתנה אפשרות סירוב | ״כן״ אם יכול היה לסרב |
+| סיום מנוי | תאריך סיום המנוי, אם יש |
 
-**Vert** : accord explicite, daté et prouvé, ou client existant qui remplit les 3 conditions de la loi.
-**Orange** : il manque une preuve, une date ou un numéro lisible. Vérifie avant d'écrire.
-**Rouge** : a demandé l'arrêt, abonnement terminé, numéro pris dans un groupe, ou aucun accord.
+אפשר לכתוב את הכותרות גם באנגלית (`phone`, `consent`, `consent_date`...). קובץ Excel שומרים כ-״CSV UTF-8״.
 
-Retire de ta liste les colonnes dont Claude n'a pas besoin avant de la joindre.
+### מה מקבלים
 
-## Sans Claude
+| קובץ | מה יש בו |
+|---|---|
+| `send_list.csv` | רק מי שמותר לשלוח לו |
+| `blocked_contacts.csv` | כל השאר, עם הצבע והסיבה |
+| `message_to_send.txt` | ההודעה המלאה והמתוקנת |
+| `report.md` | ההחלטה וכל הפירוט |
 
-Le script marche seul, avec Python 3.9 ou plus, sans internet et sans rien installer :
+### דוגמה לתוצאה
+
+בבדיקה עם 11 אנשי קשר מומצאים, הסקיל השאיר **2 ירוקים**, 4 כתומים ו-5 אדומים, והשלים את ההודעה:
+
+לפני:
+> היי! רק השבוע 20% הנחה על סדנת הצבע 🎉
+
+אחרי:
+> פרסומת
+> היי! רק השבוע 20% הנחה על סדנת הצבע 🎉
+> סטודיו נועה | הרצל 10, חיפה | 050-0000000
+> להסרה השיבו: הסר
+
+### אחרי הבדיקה
+
+- שולחים **רק** לרשימה הירוקה, ו**רק** את ההודעה המתוקנת. השליחה עצמה נעשית ידנית, על ידך.
+- בודקים את הכתומים: אם מוצאים את התאריך או ההוכחה, מעדכנים את הקובץ ומריצים שוב.
+- לא כותבים לאדומים.
+- רושמים כל ״הסר״ באותו יום, ומריצים את הבדיקה לפני כל מבצע.
+
+## בלי Claude
+
+הסקריפט עובד גם לבד, עם Python 3.9 ומעלה, בלי אינטרנט ובלי להתקין שום דבר. ככה הרשימה לא יוצאת מהמחשב:
 
 ```bash
-python3 skills/feu-vert-diffusion/scripts/verifier_envoi.py \
-  --contacts contacts.csv --desinscrits desinscrits.csv --message message.txt \
-  --canal whatsapp --entreprise "Mon commerce" --adresse "Rue, Ville" \
-  --contact "050-0000000" --sortie resultat
+python3 skills/feu-vert-diffusion/scripts/check_campaign.py \
+  --contacts contacts.csv --optouts optouts.csv --message message.txt \
+  --channel whatsapp --category "סדנת צבע" --business "שם העסק" \
+  --address "רחוב, עיר" --contact "050-0000000" --out result
 ```
 
-Tests (13, données inventées) :
+| פרמטר | משמעות |
+|---|---|
+| `--contacts` | קובץ אנשי הקשר |
+| `--optouts` | קובץ מי שביקש הסרה (רשות, אבל מומלץ) |
+| `--message` | קובץ טקסט עם ההודעה |
+| `--channel` | `whatsapp`, `sms` או `email` |
+| `--category` | סוג המוצר במבצע; מוצרים דומים מפרידים ב-`\|` |
+| `--business`, `--address`, `--contact` | שם העסק, כתובת וטלפון או אימייל (ב-SMS הכתובת לא חובה) |
+| `--subject` | שורת הנושא, חובה באימייל |
+| `--out` | תיקיית התוצאות |
+
+קוד יציאה: `0` אפשר לשלוח לירוקים, `2` השליחה חסומה, `1` שגיאה בקובץ או בפרמטר.
+
+### בדיקות
+
+14 בדיקות אוטומטיות, עם נתונים מומצאים בלבד:
 
 ```bash
 cd skills/feu-vert-diffusion && python3 -m unittest discover tests
 ```
 
-## Limites
+## מבנה המאגר
 
-- L'outil croit ce qui est écrit dans ton fichier. Il ne vérifie pas que la preuve d'accord existe vraiment.
-- WhatsApp n'est pas nommé dans la loi : l'outil applique la règle la plus stricte.
-- Pas testé sur Windows ni sur de vraies listes de commerces.
+```
+skills/feu-vert-diffusion/
+  SKILL.md                     ההוראות ל-Claude
+  scripts/check_campaign.py    הסקריפט שבודק
+  references/rules-30a.md      הכללים מהחוק ומקורות
+  assets/                      תבניות ודוגמה
+  tests/                       בדיקות ונתוני דוגמה
+.claude-plugin/                הגדרות להתקנה ב-Claude Code
+```
 
-Les règles utilisées sont expliquées dans [`references/regles-loi-30a.md`](skills/feu-vert-diffusion/references/regles-loi-30a.md).
+## מגבלות
 
-## Licence
+- הסקיל מאמין למה שכתוב בקובץ. הוא לא בודק שההוכחה להסכמה באמת קיימת.
+- וואטסאפ לא מוזכר בחוק במפורש: הסקיל מחיל את הכללים המחמירים.
+- הסקיל לא בודק את תוכן המבצע, את חוק הגנת הצרכן, את הכללים של וואטסאפ או את חוק הגנת הפרטיות.
+- לא נבדק ב-Windows ולא על רשימות אמיתיות של עסקים.
 
-MIT
+הכללים המפורטים, סעיף אחר סעיף: [`rules-30a.md`](skills/feu-vert-diffusion/references/rules-30a.md).
+
+## רישיון
+
+MIT: מותר להשתמש, לשנות ולשתף, גם למטרות מסחריות. הנוסח המלא באנגלית בקובץ [LICENSE](LICENSE).

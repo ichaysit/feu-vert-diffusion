@@ -1,6 +1,6 @@
 {
   "name": "feu-vert-diffusion",
-  "description": "Skill Claude qui contrôle une promo WhatsApp, SMS ou e-mail avant l'envoi en Israël (loi anti-spam, article 30א).",
+  "description": "סקיל ל-Claude שבודק מבצע בוואטסאפ, ב-SMS או באימייל לפני השליחה, לפי חוק הספאם בישראל (סעיף 30א).",
   "owner": {
     "name": "ichaysit"
   },
@@ -8,8 +8,8 @@
     {
       "name": "feu-vert-diffusion",
       "source": "./",
-      "description": "Trie les contacts en vert, orange et rouge, complète le message et crée la liste à utiliser. N'envoie aucun message.",
-      "version": "1.0.0"
+      "description": "ממיין את אנשי הקשר לירוק, כתום ואדום, משלים את ההודעה לפי החוק ויוצר את רשימת השליחה. לא שולח הודעות.",
+      "version": "1.1.0"
     }
   ]
 }
