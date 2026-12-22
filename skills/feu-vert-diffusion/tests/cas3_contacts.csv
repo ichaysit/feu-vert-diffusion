@@ -1,0 +1,4 @@
+nom,telephone,consentement,date_consentement,preuve
+Client A,12345,oui,45/13/2026,formulaire
+Client B,,peut-être,,
+Client C,050-0000031,oui,01/01/2030,formulaire

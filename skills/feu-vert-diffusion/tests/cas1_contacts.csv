@@ -1,0 +1,6 @@
+nom,telephone,consentement,date_consentement,preuve,produit_achete,informe_pub,refus_propose
+Client A,050-0000001,oui,12/03/2026,formulaire du site,,,
+Client B,0500000002,oui,05/06/2026,fiche signée,,,
+Client C,+972 50-000-0003,,,,קורס ספרות,oui,oui
+Client D,050-0000004,oui,01/10/2026,formulaire du site,,,
+Client E,050-0000005,,,,,,
