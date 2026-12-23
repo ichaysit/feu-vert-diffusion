@@ -37,15 +37,16 @@ COLUMNS = {
     "consent_date": ["תאריך הסכמה", "consent_date", "date_consentement"],
     "proof": ["הוכחה", "מקור הסכמה", "proof", "consent_source", "preuve", "source_consentement"],
     "origin": ["מקור", "origin", "source", "origine"],
-    "optout": ["הסרה", "הוסר", "unsubscribed", "opt-out", "refus", "desinscrit", "désinscrit"],
+    "optout": ["הסרה", "הוסר", "הסרות", "ביקש הסרה", "ביקשה הסרה", "בקשת הסרה", "ביקש להסיר", "unsubscribed", "opt-out", "refus", "desinscrit", "désinscrit"],
     "optout_date": ["תאריך הסרה", "optout_date", "date_refus"],
     "last_reply": ["תגובה אחרונה", "last_reply", "derniere_reponse", "dernière_réponse"],
     "product": ["מוצר שנרכש", "מוצר", "product", "produit_achete", "produit_acheté"],
     "told_ads": ["נמסר על דיוור", "told_ads", "informe_pub", "informé_pub"],
     "optout_offered": ["ניתנה אפשרות סירוב", "optout_offered", "refus_propose", "refus_proposé"],
     "subscription_end": ["סיום מנוי", "subscription_end", "fin_abonnement"],
+    "channels": ["ערוצים מאושרים", "allowed_channels", "canaux_autorises", "canaux_autorisés"],
 }
-YES = {"כן", "yes", "y", "true", "1", "v", "✓", "x", "oui", "o", "vrai"}
+YES = {"כן", "yes", "y", "true", "1", "v", "✓", "oui", "vrai"}  # בלי "x": הרבה אנשים מסמנים בו ״לא״
 NO = {"לא", "no", "n", "false", "0", "non", "faux"}
 
 # קוד -> (צבע, הסבר)
@@ -66,15 +67,38 @@ REASONS = {
     "new_consent": (ORANGE, "הסכמה חדשה אחרי בקשת הסרה: לבדוק ידנית"),
     "invalid_contact": (ORANGE, "פרטי הקשר חסרים או לא קריאים"),
     "unclear_value": (ORANGE, "התשובה בעמודת ההסכמה לא ברורה"),
+    "shifted_row": (ORANGE, "בשורה יש יותר תאים מכותרות: כנראה פסיק הזיז את העמודות"),
+    "reply_to_check": (ORANGE, "התגובה האחרונה לא מוכרת: לקרוא אותה ולוודא שזו לא בקשת הסרה"),
+    "note_to_check": (ORANGE, "בעמודה לא מוכרת כתוב משהו שנראה כמו בקשת הסרה"),
+    "other_channel": (ORANGE, "ההסכמה לא מכסה את ערוץ השליחה הזה"),
 }
 
 INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 OPTOUT_WORDS = re.compile(
-    r"(?<![א-ת])(?:הסר|הסירו|תסירו|תסיר|הסרה|להסיר|תפסיקו|הפסיקו)(?![א-ת])|לא מעוניי?נ|"
-    r"\b(?:stop|unsubscribe|désinscri\w*|desinscri\w*)\b", re.I)
-RISKY_ORIGIN = re.compile(r"קבוצ|נאסף|רשימה קנויה|\bgroups?\b|\bgroupe?\b|scrap|bought list|liste achet", re.I)
-OPTOUT_LINE = re.compile(r"(?<![א-ת])(?:הסר|הסרה|להסרה|להסיר)(?![א-ת])|unsubscribe", re.I)
-PLACEHOLDER = re.compile(r"\[[^\]\n]*\]|\{[^}\n]*\}|<[^>\n]*>|XXX|לינק כאן")
+    r"(?<![א-ת])(?:הסר|להסרה|הסרה|הסיר[וי]|תסיר[וי]?|להסיר|תפסיק[וי]?|הפסיק[וי]|הפסק|להפסיק|תוריד[וי]?|הוריד[וי]|"
+    r"תמחק[וי]?|מחק[וי]|אל תשלח[וי]?|לא לשלוח|די לשלוח|לא רוצה|לא מעוני{1,2}[ןנ][א-ת]*)(?![א-ת])|"
+    r"^\W*די+\W*$|\b(?:stop|unsubscribe|remove me|opt.?out|don.?t send|désinscri\w*|desinscri\w*|arr[êe]te[rz]?)\b", re.I)
+# תגובות שבוודאות אינן בקשת הסרה. כל תגובה אחרת נשלחת לבדיקה ידנית.
+HARMLESS_REPLIES = {"תודה", "תודה רבה", "כן", "כן תודה", "כן אשמח", "אשמח", "אוקיי", "אוקי", "בסדר", "מעולה", "נהדר",
+                    "סבבה", "מעוניין", "מעוניינת", "ok", "yes", "thanks", "thank you", "oui", "merci"}
+HARMLESS_EMOJI = set("👍❤🙏😊\ufe0f🏻🏼🏽🏾🏿")
+# כותרת לא מוכרת שנראית כמו עמודת הסרות: עוצרים, כי התעלמות ממנה מסוכנת.
+OPTOUT_HEADER = re.compile(r"הסר|הוסר|הסיר|חסום|חסומ|חסימ|סטטוס|לא לשלוח|הפסק|unsub|opt.?out|block|status|stop|refus|d[ée]sinscri", re.I)
+NO_PROOF = re.compile(r"^(?:אין|לא|בלי|ללא|חסר|חסרה|none|no|not|n/a|unknown|missing|aucune?|sans|pas|non)(?!\w)", re.I)
+RISKY_ORIGIN = re.compile(
+    r"קבוצ|נאסף|נאספ|נלקח|(?:רשימ|מאגר)\S*\s+(?:ש?קני|ש?קנוי|ש?נקנ|ש?נרכש)|(?:קניתי|קנינו|רכשתי|רכשנו)\s+(?:רשימ|מאגר)|"
+    r"דפי זהב|\bgroups?\b|\bgroupe?\b|scrap|bought|purchased list|liste achet", re.I)
+RISKY_ALONE = {"פייסבוק", "גוגל", "אינסטגרם", "לינקדאין", "אינטרנט", "facebook", "google", "instagram", "linkedin", "internet"}
+CHANNEL_WORDS = {"whatsapp": r"וו?א?טסאפ|whats?app", "sms": r"sms|סמס|מסרון", "email": r"מייל|דוא|דואל|e-?mail"}
+ONLY = re.compile(r"(?<![א-ת])(?:בלבד|רק)(?![א-ת])|\b(?:only|seulement|uniquement)\b", re.I)
+# משפט הסרה אמיתי, ולא ״להסיר שיער״: מילת הסרה יחד עם הוראה מה לעשות.
+OPTOUT_LINE = re.compile(
+    r"(?<![א-ת])(?:להסרה|הסרה|להסיר אותי)(?:\s+מ(?:רשימת\s+)?[א-ת]+(?:\s+התפוצה)?)?\s*[:,\-–]?\s*(?:נא |אנא |יש )?"
+    r"(?:השיב[וי]|השב|להשיב|שלח[וי]?|לשלוח|לחצ[וי]|לחץ|ללחוץ|כתב[וי]|כתוב|https?://|\S+@)|"
+    r"(?:השיב[וי]|השב|להשיב|שלח[וי]?|לשלוח|כתב[וי]|כתוב)[^\n]{0,12}?(?<![א-ת])הסר(?![א-ת])|"
+    r"(?:לחצ[וי]|לחץ)\s+(?:כאן\s+)?להסרה(?![א-ת])|unsubscribe", re.I)
+PLACEHOLDER = re.compile(
+    r"\[[^\]\n]*\]|\{[^}\n]*\}|<[^>\n]*>|(?<![A-Za-z])X{2,}(?![A-Za-z])|_{3,}|%[A-Za-zא-ת_]+%|\((?:שם|קישור|לינק|name|link)\)|לינק כאן")
 
 OUT_FILES = ("send_list.csv", "blocked_contacts.csv", "message_to_send.txt", "report.md")
 
@@ -119,7 +143,11 @@ def read_table(path):
     text = read_text(path)
     first = text.lstrip().splitlines()[0]
     sep = max([",", ";", "\t"], key=first.count)
-    return [r for r in csv.reader(io.StringIO(text), delimiter=sep) if any(clean(c) for c in r)]
+    # strict: גרש כפול שלא נסגר בולע את השורות הבאות, כולל בקשות הסרה.
+    rows = [r for r in csv.reader(io.StringIO(text), delimiter=sep, strict=True) if any(clean(c) for c in r)]
+    if any("\n" in c and sep in c for r in rows for c in r):
+        raise UserError(f"בקובץ {Path(path).name} יש מירכאות (\") שלא נסגרו, ושורות נבלעו. מחקו את המירכאות והריצו שוב.")
+    return rows
 
 
 def phone(v):
@@ -140,6 +168,12 @@ def phone(v):
     if re.fullmatch(r"0(?:5\d{8}|7\d{8}|[23489]\d{7})", n):
         return "972" + n[1:]
     return None
+
+
+def has_proof(c):
+    """תיאור אמיתי של הוכחה. ״אין״, ״לא״, ״?״ או ״כן״ אינם הוכחה."""
+    v = simple(c["proof"])
+    return len(re.findall(r"[^\W_]", v)) >= 2 and yes_no(v) is None and not NO_PROOF.search(v)
 
 
 def email(v):
@@ -172,13 +206,19 @@ def yes_no(v):
 def read_contacts(path):
     rows = read_table(path)
     alias = {a.lower(): c for c, names in COLUMNS.items() for a in names}
-    index = {}
+    index, unknown = {}, {}
     for i, title in enumerate(rows[0]):
-        field = alias.get(simple(title)) or alias.get(simple(title).replace(" ", "_"))
+        t = simple(title).strip(" ?:*!")
+        field = alias.get(t) or alias.get(t.replace(" ", "_"))
+        if not field and OPTOUT_HEADER.search(t):
+            raise UserError(f"העמודה ״{clean(title)}״ נראית כמו רשימת הסרות, אבל שמה לא מוכר. "
+                            "שנו את הכותרת ל-״הסרה״ (״כן״ = ביקש הסרה), או מחקו את העמודה אם אינה קשורה.")
         if field and field in index:
             raise UserError(f"שתי עמודות אומרות אותו דבר (״{title}״). השאירו רק אחת.")
         if field:
             index[field] = i
+        elif t:
+            unknown[i] = clean(title)
     if "phone" not in index and "email" not in index:
         raise UserError("לא נמצאה עמודת טלפון או אימייל. התחילו מהקובץ assets/contacts_template.csv.")
     if len(rows) < 2:
@@ -187,19 +227,32 @@ def read_contacts(path):
     for num, r in enumerate(rows[1:], start=2):
         c = {k: clean(r[index[k]]) if k in index and index[k] < len(r) else "" for k in COLUMNS}
         c["row"], c["tel"], c["mail"] = num, phone(c["phone"]), email(c["email"])
+        c["shifted"] = len(r) > len(rows[0])
+        # בשורה שזזה, בקשת ההסרה יכולה להיות בכל תא.
+        rest = r if c["shifted"] else [r[i] for i in range(len(r)) if i in unknown]
+        c["note"] = any(OPTOUT_WORDS.search(clean(x)) for x in rest)
         contacts.append(c)
-    return contacts, index
+    return contacts, index, list(unknown.values())
 
 
 def read_optouts(path):
-    ids, unreadable = set(), 0
+    """(מזהים, מספר השורות שיש בהן פרט קשר לא קריא)."""
+    ids, unreadable, checks = set(), 0, {}
     known = {a.lower() for names in COLUMNS.values() for a in names}
     for i, r in enumerate(read_table(path)):
-        if i == 0 and any(simple(c) in known for c in r):
+        titles = [simple(c).strip(" ?:*!") for c in r]
+        if i == 0 and any(t in known for t in titles):
+            checks = {n: f for n, t in enumerate(titles) for k, f in (("phone", phone), ("email", email)) if t in COLUMNS[k]}
             continue  # שורת כותרות
         found = {x for c in r for x in (phone(c), email(c)) if x}
         ids |= found
-        unreadable += not found
+        # טלפון פגום ליד אימייל תקין עדיין חוסם: האדם הזה עלול לקבל הודעה.
+        if checks:
+            bad = any(clean(r[n]) and not f(r[n]) for n, f in checks.items() if n < len(r))
+        else:
+            bad = any((re.search(r"@|\de\+|\d{7}", re.sub(r"[\s\-().]", "", simple(c))))
+                      and not (phone(c) or email(c) or read_date(c)[0]) for c in r)
+        unreadable += bool(bad or not found)
     return ids, unreadable
 
 
@@ -213,7 +266,7 @@ def contact_optout(c):
     return out, d or d2
 
 
-def classify(c, optouts, today, categories):
+def base_reason(c, optouts, today, categories):
     ids = [x for x in (c["tel"], c["mail"]) if x]
     d_ok, readable = read_date(c["consent_date"])
     consent = yes_no(c["consent"])
@@ -223,27 +276,27 @@ def classify(c, optouts, today, categories):
         out_dates.append(d_out)
     if out_dates:
         # הסכמה חדשה נחשבת רק אם היא מאוחרת מכל בקשות ההסרה, ואז עדיין לבדיקה ידנית.
-        new = consent and c["proof"] and d_ok and d_ok <= today and all(d and d_ok > d for d in out_dates)
+        new = consent and has_proof(c) and d_ok and d_ok <= today and all(d and d_ok > d for d in out_dates)
         return "new_consent" if new else "opted_out"
     if c["subscription_end"]:
         end, end_ok = read_date(c["subscription_end"])
         if not end_ok:
             return "no_date"
-        if end <= today and not (consent and c["proof"] and d_ok and end < d_ok <= today):
+        if end <= today and not (consent and has_proof(c) and d_ok and end < d_ok <= today):
             return "subscription_ended"
     if consent is False:
         return "consent_refused"
     if consent is None and c["consent"]:
         return "unclear_value"
-    risky = bool(RISKY_ORIGIN.search(c["origin"] + " " + c["proof"]))
+    risky = bool(RISKY_ORIGIN.search(c["origin"] + " " + c["proof"])) or simple(c["origin"]) in RISKY_ALONE
     if consent:
         if risky:
             return "group_with_yes"
-        if not readable or not d_ok:
-            return "no_date"
+        if not readable or not d_ok or d_ok.year < 2000:
+            return "no_date"  # לפני שנת 2000: כמעט תמיד טעות הקלדה או תאריך פגום של Excel
         if d_ok > today:
             return "future_date"
-        return "consent_proven" if c["proof"] else "no_proof"
+        return "consent_proven" if has_proof(c) else "no_proof"
     if risky:
         return "collected_number"
     if c["product"]:
@@ -254,6 +307,38 @@ def classify(c, optouts, today, categories):
             return "existing_customer"
         return "customer_incomplete"
     return "nothing"
+
+
+def channel_allowed(c, channel):
+    listed = c["channels"]
+    if listed:
+        return bool(re.search(CHANNEL_WORDS[channel] + r"|^(?:הכול|הכל|כולם|all|tous)$", listed, re.I))
+    text = c["proof"] + " " + c["origin"]
+    named = {k for k, words in CHANNEL_WORDS.items() if re.search(words, text, re.I)}
+    return not (ONLY.search(text) and named and channel not in named)
+
+
+def harmless(reply):
+    words = simple(re.sub(r"[^\w\s]", " ", reply))
+    if words:
+        return words in HARMLESS_REPLIES
+    return set(clean(reply)) <= HARMLESS_EMOJI | set(" .!")
+
+
+def classify(c, optouts, today, categories, channel):
+    reason = base_reason(c, optouts, today, categories)
+    if REASONS[reason][0] != GREEN:
+        return reason
+    # ירוק נשאר ירוק רק אם אין בשורה שום סימן שמעורר ספק.
+    if c["shifted"]:
+        return "shifted_row"
+    if c["last_reply"] and not harmless(c["last_reply"]):
+        return "reply_to_check"
+    if c["note"]:
+        return "note_to_check"
+    if not channel_allowed(c, channel):
+        return "other_channel"
+    return reason
 
 
 def useful_start(t):
@@ -343,8 +428,32 @@ def report(results, issues, remaining, warnings, go):
     return "\n".join(lines)
 
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise UserError(f"פרמטר חסר או שגוי: {message}")  # קוד 1, ולא 2 ששמור ל״השליחה חסומה״
+
+
+def clear_results(argv):
+    """מוחק תוצאות של בדיקה קודמת לפני כל דבר אחר: רשימה ירוקה ישנה מסוכנת."""
+    p = Parser(add_help=False, allow_abbrev=False)
+    p.add_argument("--out", default="result")
+    for name in ("--contacts", "--message", "--optouts"):
+        p.add_argument(name)
+    a, _ = p.parse_known_args(argv)
+    inputs = {Path(x).resolve() for x in (a.contacts, a.message, a.optouts) if x}
+    clash = ""
+    for name in OUT_FILES:
+        f = Path(a.out) / name
+        if f.resolve() in inputs:
+            clash = name  # קובץ של המשתמש: לא נוגעים בו
+        elif f.is_file():
+            f.unlink()
+    if clash:
+        raise UserError(f"הקובץ {clash} נמצא בתיקיית התוצאות. העתיקו אותו לתיקייה אחרת והריצו שוב.")
+
+
 def arguments(argv):
-    p = argparse.ArgumentParser(description="בדיקת קמפיין פרסומי לפני השליחה (ישראל, סעיף 30א). לא שולח הודעות.")
+    p = Parser(allow_abbrev=False, description="בדיקת קמפיין פרסומי לפני השליחה (ישראל, סעיף 30א). לא שולח הודעות.")
     p.add_argument("--contacts", required=True, help="קובץ CSV של אנשי הקשר")
     p.add_argument("--message", required=True, help="קובץ טקסט עם ההודעה")
     p.add_argument("--channel", required=True, choices=["whatsapp", "sms", "email"], help="ערוץ השליחה")
@@ -374,20 +483,18 @@ def run(a):
         except ValueError:
             raise UserError("--date צריך להיות בפורמט YYYY-MM-DD.")
 
-    # קודם כול מוחקים תוצאות של בדיקה קודמת: רשימה ירוקה ישנה מסוכנת.
     folder = Path(a.out)
     folder.mkdir(parents=True, exist_ok=True)
     files = {k: folder / k for k in OUT_FILES}
-    for f in files.values():
-        if f.exists():
-            f.unlink()
 
-    contacts, index = read_contacts(a.contacts)
+    contacts, index, unknown = read_contacts(a.contacts)
     text = read_text(a.message)
     key = "mail" if a.channel == "email" else "tel"
     if ("email" if key == "mail" else "phone") not in index:
         raise UserError(f"ערוץ {a.channel} דורש עמודת {'אימייל' if key == 'mail' else 'טלפון'}.")
     warnings = []
+    if unknown:
+        warnings.append("עמודות שלא נבדקו כי שמן לא מוכר: " + ", ".join(unknown) + ". ודאו שאין בהן בקשות הסרה.")
     optouts = {}
     unreadable = 0
     if a.optouts:
@@ -400,7 +507,10 @@ def run(a):
     # בקשת הסרה בשורה אחת חלה על כל השורות של אותו אדם, גם בערוץ אחר.
     for c in contacts:
         out, d = contact_optout(c)
+        out = out or (c["shifted"] and c["note"])
         if out:
+            if not (c["tel"] or c["mail"]):
+                warnings.append(f"שורה {c['row']}: ביקש/ה הסרה, אבל פרטי הקשר לא קריאים. ודאו שהאדם לא מופיע בשורה אחרת.")
             for i in (c["tel"], c["mail"]):
                 if i:
                     optouts[i] = max(optouts[i], d) if optouts.get(i) and d else (None if i in optouts else d)
@@ -409,7 +519,7 @@ def run(a):
     unique, order, duplicates = {}, [], 0
     rank = {RED: 0, ORANGE: 1, GREEN: 2}
     for c in contacts:
-        reason = classify(c, optouts, today, categories)
+        reason = classify(c, optouts, today, categories, a.channel)
         if not c[key] and REASONS[reason][0] != RED:
             reason = "invalid_contact"
         if not c[key]:
@@ -430,6 +540,12 @@ def run(a):
     fixed, subject = fix(text, a.subject, issues, a)
     remaining = [i for i in check_message(fixed, subject, a) if i[1]]
     greens = [c for c, m in order if REASONS[m][0] == GREEN]
+    customers = sum(m == "existing_customer" for _, m in order)
+    if customers:
+        warnings.append(f"{customers} ירוקים לפי חריג לקוח קיים, על סמך מה שנרשם בקובץ בלבד. שמרו תיעוד לשלושת התנאים.")
+    old = sum(m == "consent_proven" and (today - read_date(c["consent_date"])[0]).days > 5 * 365 for c, m in order)
+    if old:
+        warnings.append(f"{old} ירוקים עם הסכמה בת יותר מ-5 שנים: כדאי לוודא שהיא עדיין רלוונטית.")
     go = bool(greens) and not remaining and not unreadable
 
     write_csv(files["blocked_contacts.csv"], ["שורה", "שם", "פרטי קשר", "צבע", "סיבה"],
@@ -448,9 +564,11 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")  # כדי שהעברית תוצג נכון גם ב-Windows
-    a = arguments(argv)
+    argv = sys.argv[1:] if argv is None else argv
     try:
-        return run(a)
+        if not {"-h", "--help"} & set(argv):
+            clear_results(argv)
+        return run(arguments(argv))
     except UserError as e:
         print(f"שגיאה: {e}", file=sys.stderr)
     except csv.Error as e:

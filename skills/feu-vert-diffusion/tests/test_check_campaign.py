@@ -98,6 +98,109 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.run_check(HERE.parent/"assets/contacts_example.csv"), 0)
         self.assertEqual(self.greens(), ["972500000001", "972500000002"])
 
+    # --- מקרים שבגרסה 1.1.0 קיבלו ירוק בטעות ---
+    COLS = ["טלפון", "הסכמה", "תאריך הסכמה", "הוכחה", "מקור", "הסרה", "תגובה אחרונה"]
+
+    def one(self, extra_cols=(), message=GOOD, optouts=None, **k):
+        """בודק איש קשר אחד ומחזיר True אם הוא ירוק."""
+        row = {"טלפון": "0500000001", "הסכמה": "כן", "תאריך הסכמה": "01/06/2026", "הוכחה": "טופס", **k}
+        cols = self.COLS + list(extra_cols)
+        b = io.StringIO(); w = csv.writer(b); w.writerow(cols); w.writerow([row.get(c, "") for c in cols])
+        self.run_check(b.getvalue(), message, optouts=optouts)
+        return bool(self.greens())
+
+    def check_all(self, column, values, green):
+        for x in values:
+            with self.subTest(column=column, value=x):
+                self.assertEqual(self.one(**{column: x}), green)
+
+    def test_optout_replies(self):
+        for x in ("לא מעוניין", "לא מעוניינת", "לא מעונין", "לא רוצה", "תורידו אותי", "תמחקו אותי", "די", "תפסיק",
+                  "תפסיקי", "הסירי אותי", "אל תשלחו לי", "להסרה", "STOP", "remove me"):
+            with self.subTest(x):
+                self.assertFalse(self.one(**{"תגובה אחרונה": x}))
+                self.assertIn(v.REASONS["opted_out"][1], self.o.getvalue())
+
+    def test_unknown_reply_is_orange(self):
+        self.check_all("תגובה אחרונה", ("מי זה?", "עזבו אותי", "מספיק", "👎", "כן אבל לא עכשיו"), False)
+        self.assertIn("כתום · " + v.REASONS["reply_to_check"][1], self.o.getvalue())
+        self.check_all("תגובה אחרונה", ("תודה!", "👍", "כן, תודה"), True)
+
+    def test_proof_must_be_real(self):
+        self.check_all("הוכחה", ("אין", "לא", "-", "?", "אין הוכחה", "לא יודע", "כן"), False)
+        self.check_all("הוכחה", ("טופס באתר", "IMG_2034.jpg", "לינק לטופס", "אישור במייל"), True)
+
+    def test_x_is_not_yes(self):
+        self.check_all("הסכמה", ("x", "X", "o", "✗"), False)
+
+    def test_bought_or_scraped(self):
+        self.check_all("מקור", ("רשימה שקניתי", "קניתי רשימה", "דפי זהב", "גוגל", "פייסבוק", "נלקח מאתר"), False)
+        self.check_all("מקור", ("אתר", "קנייה בחנות", "רשימת לקוחות", "טופס לידים בפייסבוק"), True)
+
+    def test_optout_headers(self):
+        for h in ("ביקש הסרה", "הסרות", "הסרה?"):
+            with self.subTest(h):
+                self.assertEqual(self.run_check(f"טלפון,הסכמה,תאריך הסכמה,הוכחה,{h}\n0500000001,כן,01/06/2026,טופס,כן\n"), 2)
+        for h in ("להסיר", "חסום", "סטטוס"):
+            with self.subTest(h):
+                self.assertEqual(self.run_check(f"טלפון,הסכמה,תאריך הסכמה,הוכחה,{h}\n0500000001,כן,01/06/2026,טופס,כן\n"), 1)
+                self.assertIn(h, self.e.getvalue())
+
+    def test_unknown_column(self):
+        self.assertTrue(self.one(["עיר"], **{"עיר": "חיפה"})); self.assertIn("עיר", self.o.getvalue())
+        self.assertFalse(self.one(["הערות"], **{"הערות": "ביקשה: תסירו אותי"}))
+
+    def test_shifted_row(self):
+        h = "טלפון,הסכמה,תאריך הסכמה,הוכחה,תגובה אחרונה,מוצר שנרכש\n"
+        bad = "0500000001,כן,01/06/2026,טופס, באתר,,הסר\n"
+        self.assertEqual(self.run_check(h + bad), 2)
+        self.assertEqual(self.run_check(h + bad + "0500000001,כן,01/06/2026,טופס,,\n"), 2)
+
+    def test_unclosed_quote(self):
+        h = "טלפון,הסכמה,תאריך הסכמה,הוכחה,הסרה\n"
+        self.assertEqual(self.run_check(h + '0500000001,כן,01/06/2026,"טופס,\n0500000001,,,,כן\n'), 1)
+        self.assertEqual(self.run_check(h + '0500000001,כן,01/06/2026,"טופס,\n0500000001,,,"x",כן\n'), 1)
+
+    def test_partly_unreadable_optout(self):
+        for x in ("טלפון,אימייל\n9.72E+11,a@b.co\n", "9.72E+11,a@b.co\n", "מספר\n9.72E+11\n"):
+            with self.subTest(x): self.assertFalse(self.one(optouts=x))
+        for x in ("שם,טלפון,תאריך הסרה\nדן,0500000009,03/05/2026\n", "דן,0500000009,03/05/2026\n", "טלפון,אימייל\n"):
+            with self.subTest(x): self.assertTrue(self.one(optouts=x))
+
+    def test_channel_limits(self):
+        self.assertFalse(self.one(**{"הוכחה": "אישר לקבל מייל בלבד"}))
+        for x, green in (("מייל", False), ("וואטסאפ, SMS", True), ("הכול", True)):
+            with self.subTest(x): self.assertEqual(self.one(["ערוצים מאושרים"], **{"ערוצים מאושרים": x}), green)
+
+    def test_dates(self):
+        self.check_all("תאריך הסכמה", ("01/01/1990", "00/01/1900"), False)
+        self.assertTrue(self.one(**{"תאריך הסכמה": "01/06/2015"})); self.assertIn("5 שנים", self.o.getvalue())
+
+    def test_hair_removal_is_not_optout_line(self):
+        base = "פרסומת\n{}\nסטודיו נועה | הרצל 10, חיפה | 050-0000000"
+        for x, added in (("להסיר שיער? לחצו כאן", True), ("הסרה בלייזר, שלחו הודעה", True), ("הסר דאגה מליבך", True),
+                         ("להסרה מרשימת התפוצה לחצו כאן", False), ("להסרה: https://a.co/u", False), ("השב הסר", False)):
+            with self.subTest(x):
+                self.one(message=base.format(x))
+                msg = (self.d/"r/message_to_send.txt").read_text(encoding="utf-8")
+                self.assertEqual(msg.rstrip().endswith("\nלהסרה השיבו: הסר"), added)
+
+    def test_more_placeholders(self):
+        for x in ("היי ____", "היי %שם%", "היי (שם)", "קישור: XX"):
+            with self.subTest(x): self.assertFalse(self.one(message=GOOD + "\n" + x))
+        self.assertTrue(self.one(message=GOOD + "\nמידות XXL, 20%-30% הנחה (כולל משלוח)"))
+
+    def test_user_file_in_results_folder_is_kept(self):
+        self.assertTrue(self.one()); m = self.d/"r/message_to_send.txt"
+        self.assertEqual(self.run_check(HERE/"case1_contacts.csv", m), 1)
+        self.assertTrue(m.exists()); self.assertIsNone(self.greens())
+
+    def test_bad_parameter_deletes_old_list(self):
+        self.assertTrue(self.one())
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(v.main(["--channel", "fax", "--out", str(self.d/"r")]), 1)
+        self.assertIsNone(self.greens())
+
     def test_phones(self):
         for x in ("050-000-0001", "500000001", "+972 (0)50 0000001", "00972500000001", "972500000001"):
             self.assertEqual(v.phone(x), "972500000001", x)
